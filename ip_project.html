@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Water Intake Tracker</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #a2d9ff, #e1f5fe);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: #fff;
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      width: 360px;
+      text-align: center;
+      overflow-y: auto;
+      max-height: 90vh;
+    }
+    h1 {
+      color: #0077b6;
+      margin-bottom: 10px;
+    }
+    h2 {
+      font-size: 16px;
+      color: #005f73;
+      margin-top: 15px;
+    }
+    input, select {
+      width: 90%;
+      padding: 8px;
+      margin: 5px 0;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #0077b6;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 15px;
+      transition: 0.3s;
+    }
+    button:hover {
+      background-color: #0096c7;
+    }
+    .progress-container {
+      background-color: #d0e8ff;
+      border-radius: 25px;
+      height: 30px;
+      width: 100%;
+      margin-top: 15px;
+      overflow: hidden;
+    }
+    .progress {
+      background-color: #0096c7;
+      height: 100%;
+      width: 0%;
+      border-radius: 25px;
+      transition: width 0.4s ease;
+    }
+    #progress-text {
+      color: #023e8a;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+    .history {
+      margin-top: 20px;
+      text-align: left;
+    }
+    #log-list {
+      list-style: none;
+      padding: 0;
+    }
+    #log-list li {
+      background: #caf0f8;
+      margin: 5px 0;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .chart {
+      margin-top: 25px;
+    }
+    .bar {
+      height: 20px;
+      background-color: #90e0ef;
+      border-radius: 10px;
+      margin: 5px 0;
+      transition: width 0.5s ease;
+    }
+    .bar-label {
+      font-size: 13px;
+      color: #023e8a;
+      text-align: left;
+    }
+    footer {
+      margin-top: 15px;
+      font-size: 12px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💧 Water Intake Tracker</h1>
+    <p>Track your hydration & stay healthy!</p>
+    <h2>Set Your Daily Goal</h2>
+    <input type="number" id="weight" placeholder="Enter weight (kg)" />
+    <select id="activity">
+      <option value="low">Low Activity</option>
+      <option value="medium">Medium Activity</option>
+      <option value="high">High Activity</option>
+    </select>
+    <button id="set-goal">Set Goal</button>
+    <div class="progress-container">
+      <div class="progress" id="progress"></div>
+    </div>
+    <p id="progress-text">Goal not set</p>
+    <input type="number" id="water-amount" placeholder="Enter amount (ml)" />
+    <div class="buttons">
+      <button id="add-water">Add Water</button>
+      <button id="reset">Reset</button>
+      <button id="reminder">⏰ Reminder</button>
+    </div>
+    <div class="history">
+      <h2>Today's Log</h2>
+      <ul id="log-list"></ul>
+    </div>
+    <div class="chart">
+      <h2>Weekly Progress</h2>
+      <div id="weekly-chart"></div>
+    </div>
+    <footer>💦 Stay Hydrated, Stay Healthy!</footer>
+  </div>
+  <script>
+    let goal = 0;
+    let currentIntake = 0;
+    let weekData = [1200, 1500, 1800, 1700, 2000, 0, 0];
+    const progress = document.getElementById("progress");
+    const progressText = document.getElementById("progress-text");
+    const addBtn = document.getElementById("add-water");
+    const resetBtn = document.getElementById("reset");
+    const setGoalBtn = document.getElementById("set-goal");
+    const reminderBtn = document.getElementById("reminder");
+    const logList = document.getElementById("log-list");
+    const weightInput = document.getElementById("weight");
+    const activitySelect = document.getElementById("activity");
+    const waterAmountInput = document.getElementById("water-amount");
+    const weeklyChart = document.getElementById("weekly-chart");
+    setGoalBtn.addEventListener("click", () => {
+      const weight = parseFloat(weightInput.value);
+      const activity = activitySelect.value;
+      if (isNaN(weight) || weight <= 0) {
+        alert("Please enter a valid weight.");
+        return;
+      }
+      goal = weight * 35;
+      if (activity === "medium") goal += 500;
+      else if (activity === "high") goal += 1000;
+      progressText.textContent = `Goal: ${goal} ml`;
+      progress.style.width = "0%";
+      currentIntake = 0;
+      logList.innerHTML = "";
+      alert(`Your daily goal is set to ${goal} ml`);
+      drawChart();
+    });
+    function updateProgress() {
+      let percentage = (currentIntake / goal) * 100;
+      if (percentage > 100) percentage = 100;
+      progress.style.width = percentage + "%";
+      progressText.textContent = `${currentIntake} / ${goal} ml`;
+    }
+    addBtn.addEventListener("click", () => {
+      if (goal === 0) {
+        alert("Please set your daily goal first!");
+        return;
+      }
+      const amount = parseFloat(waterAmountInput.value);
+      if (isNaN(amount) || amount <= 0) {
+        alert("Please enter a valid amount in ml.");
+        return;
+      }
+      currentIntake += amount;
+      if (currentIntake > goal) currentIntake = goal;
+      const li = document.createElement("li");
+      li.textContent = `Added ${amount}ml at ${new Date().toLocaleTimeString()}`;
+      logList.appendChild(li);
+      updateProgress();
+      updateWeeklyData(amount);
+      drawChart();
+      waterAmountInput.value = "";
+    });
+    resetBtn.addEventListener("click", () => {
+      currentIntake = 0;
+      progress.style.width = "0%";
+      progressText.textContent = `Goal: ${goal} ml`;
+      logList.innerHTML = "";
+    });
+    reminderBtn.addEventListener("click", () => {
+      alert("⏰ Reminder set! You will get alerts every 2 hours.");
+      setInterval(() => {
+        alert("💧 Time to drink water!");
+      }, 2 * 60 * 60 * 1000);
+    });
+    function updateWeeklyData(amount) {
+      const today = new Date().getDay();
+      const index = today === 0 ? 6 : today - 1;
+      weekData[index] += amount;
+    }
+    function drawChart() {
+      weeklyChart.innerHTML = "";
+      const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      weekData.forEach((val, i) => {
+        const label = document.createElement("div");
+        label.classList.add("bar-label");
+        label.textContent = `${days[i]}: ${val} ml`;
+        const bar = document.createElement("div");
+        bar.classList.add("bar");
+        const width = Math.min((val / (goal || 2000)) * 100, 100);
+        bar.style.width = width + "%";
+        weeklyChart.appendChild(label);
+        weeklyChart.appendChild(bar);
+      });
+    }
+    drawChart();
+  </script>
+</body>
+</html>
